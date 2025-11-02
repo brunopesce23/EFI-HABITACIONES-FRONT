@@ -1,11 +1,6 @@
-import HomeView from "./HomeView";
+// src/layouts/home/index.jsx
+import HomeView from './HomeView';
 
-const Home = () => {
-
-    return (
-        <HomeView />
-    )
-
+export default function Home() {
+  return <HomeView />;
 }
-
-export default Home

@@ -3,12 +3,6 @@ import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 
 import Home from './layouts/home/index';
 
-import ProductRoutes from './layouts/products/index';
-import { ProductProvider } from './context/ProductContext';
-
-import UserRoutes from './layouts/users/index';
-import { UserProvider } from './context/UserContext';
-
 import { AuthProvider } from './context/AuthContext';
 import LoginForm from './layouts/auth/LoginForm';
 import RegisterForm from './layouts/auth/RegisterForm';
@@ -18,6 +12,10 @@ import PublicRoute from './utils/PublicRoute';
 
 import Navbar from './components/Navbar';
 import RolesAdmin from './layouts/users/RolesAdmin';
+
+import RoomsRoutes from './layouts/rooms';
+import ClientsRoutes from './layouts/clients';
+import ReservationsRoutes from './layouts/reservations';
 
 import './App.css';
 import 'primereact/resources/themes/lara-dark-indigo/theme.css';
@@ -31,32 +29,43 @@ function App() {
         <Fragment>
           <Navbar />
           <Routes>
+            {/* Home */}
             <Route path="/" element={<Home />} />
 
+            {/* Públicas */}
             <Route element={<PublicRoute />}>
               <Route path="/inicio-sesion" element={<LoginForm />} />
               <Route path="/registro" element={<RegisterForm />} />
             </Route>
 
+            {/* Privadas (autenticado) */}
             <Route element={<PrivateRoute />}>
-              <Route
-                path="/productos/*"
-                element={
-                  <ProductProvider>
-                    <ProductRoutes />
-                  </ProductProvider>
-                }
-              />
-              <Route
-                path="/usuarios/*"
-                element={
-                  <UserProvider>
-                    <UserRoutes />
-                  </UserProvider>
-                }
-              />
-              <Route path="/usuarios/roles" element={<RolesAdmin />} />
+              {/* Habitaciones: todos los roles autenticados */}
+              <Route path="/habitaciones/*" element={<RoomsRoutes />} />
+
+              {/* Reservas: contiene subrutas (cliente/admin-emp) */}
+              <Route path="/reservas/*" element={<ReservationsRoutes />} />
             </Route>
+
+            {/* Clientes: solo admin o empleado */}
+            <Route
+              path="/clientes/*"
+              element={
+                <PrivateRoute roles={['admin', 'empleado']}>
+                  <ClientsRoutes />
+                </PrivateRoute>
+              }
+            />
+
+            {/* Roles: solo admin */}
+            <Route
+              path="/usuarios/roles"
+              element={
+                <PrivateRoute roles={['admin']}>
+                  <RolesAdmin />
+                </PrivateRoute>
+              }
+            />
           </Routes>
         </Fragment>
       </AuthProvider>

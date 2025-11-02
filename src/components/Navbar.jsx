@@ -1,38 +1,54 @@
-import { Link, useNavigate } from "react-router-dom";
-import { useContext } from "react";
-import { AuthContext } from "../context/AuthContext";
+import { NavLink, useNavigate } from 'react-router-dom';
+import { useContext } from 'react';
+import { AuthContext } from '../context/AuthContext';
+
+const linkClass = ({ isActive }) => `navlink${isActive ? ' active' : ''}`;
 
 export default function Navbar() {
+  const { user, rol, autenticado, cerrarSesion } = useContext(AuthContext);
   const navigate = useNavigate();
-  const { user, setUser } = useContext(AuthContext);
-  const isAdmin = user?.rol === "admin";
 
-  const handleLogout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
-    setUser(null);
-    navigate("/inicio-sesion", { replace: true });
+  const logout = () => {
+    cerrarSesion();
+    navigate('/inicio-sesion');
   };
 
   return (
-    <nav style={{display:"flex",gap:12,padding:12,borderBottom:"1px solid #2a2a2a",alignItems:"center"}}>
-      <Link to="/">Inicio</Link>
+    <header className="header">
+      <div className="brand">Hotelify</div>
+      <nav className="nav">
+        <NavLink to="/" className={linkClass}>Inicio</NavLink>
+        <NavLink to="/habitaciones" className={linkClass}>Habitaciones</NavLink>
 
-      {!user && (
-        <>
-          <Link to="/inicio-sesion">Login</Link>
-          <Link to="/registro">Registro</Link>
-        </>
-      )}
+        {(rol === 'admin' || rol === 'empleado') && (
+          <>
+            <NavLink to="/clientes" className={linkClass}>Clientes</NavLink>
+            <NavLink to="/reservas/por-usuario" className={linkClass}>Reservas</NavLink>
+          </>
+        )}
 
-      {!!user && (
-        <>
-          <Link to="/productos">Productos</Link>
-          <Link to="/usuarios">Usuarios</Link>
-          {isAdmin && <Link to="/usuarios/roles">Panel Admin</Link>}
-          <button onClick={handleLogout} style={{marginLeft:"auto"}}>Logout</button>
-        </>
-      )}
-    </nav>
+        {rol === 'cliente' && (
+          <NavLink to="/reservas/mis-reservas" className={linkClass}>Mis reservas</NavLink>
+        )}
+
+        {rol === 'admin' && (
+          <NavLink to="/usuarios/roles" className={linkClass}>Roles</NavLink>
+        )}
+      </nav>
+
+      <div style={{ marginLeft:'auto', display:'flex', alignItems:'center', gap:10 }}>
+        {autenticado ? (
+          <>
+            <span style={{ opacity:.9 }}>{user?.nombre} <small>({rol})</small></span>
+            <button onClick={logout} className="btn ghost">Salir</button>
+          </>
+        ) : (
+          <>
+            <NavLink to="/inicio-sesion" className={linkClass}>Ingresar</NavLink>
+            <NavLink to="/registro" className={linkClass}>Registrarse</NavLink>
+          </>
+        )}
+      </div>
+    </header>
   );
 }

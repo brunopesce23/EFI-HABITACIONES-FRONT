@@ -1,93 +1,64 @@
-import { useContext } from "react"
-import { AuthContext } from "../../context/AuthContext"
-import { Formik, Form, Field, ErrorMessage } from "formik"
-import * as Yup from "yup"
-import { InputText } from "primereact/inputtext"
-import { Password } from "primereact/password"
-import { Card } from "primereact/card"
-import { Button } from "primereact/button"
+import { Formik, Form, Field, ErrorMessage } from 'formik';
+import * as Yup from 'yup';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
 
-const LoginForm = () => {
-  const { login } = useContext(AuthContext)
+const schema = Yup.object({
+  email: Yup.string().email('Email inválido').required('Requerido'),
+  password: Yup.string().min(4, 'Mínimo 4 caracteres').required('Requerido'),
+});
 
-  const initialValuesUser = { email: "", password: "" }
+export default function LoginForm() {
+  const navigate = useNavigate();
+  const { iniciarSesion } = useAuth(); // <- usamos el contexto, NO importamos services acá
 
-  const validationSchemaUser = Yup.object({
-    email: Yup.string().email("Email inválido").required("Campo requerido"),
-    password: Yup.string().required("Campo requerido"),
-  })
+  const initialValues = {
+    email: 'admin@hotel.com',
+    password: 'admin123',
+  };
 
-  const onSubmitLogin = async (values) => {
-    await login(values)
-  }
+  const onSubmitLogin = async (values, { setSubmitting, setStatus }) => {
+    setStatus(null);
+    try {
+      await iniciarSesion(values.email, values.password);
+      navigate('/habitaciones'); // a donde quieras redirigir post-login
+    } catch (err) {
+      const msg = err?.response?.data?.message || 'Error al iniciar sesión';
+      setStatus(msg);
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   return (
-    <div className="min-h-[70vh] flex items-center justify-center px-4">
-      <Card className="w-full max-w-md shadow-2xl login-card">
-        <div className="text-center">
-          <h2 className="text-2xl font-semibold mb-1">Iniciar sesión</h2>
-          <p className="text-muted mb-5">Accedé con tu cuenta para continuar</p>
-        </div>
-
-        <Formik
-          initialValues={initialValuesUser}
-          validationSchema={validationSchemaUser}
-          onSubmit={onSubmitLogin}
-        >
-          <Form className="space-y-4 text-left">
-            {/* EMAIL */}
-            <div className="field">
-              <label htmlFor="email" className="field-label">Email</label>
-              <div className="p-input-icon-left w-full">
-                <i className="pi pi-envelope" />
-                <Field name="email">
-                  {({ field, meta }) => (
-                    <InputText
-                      id="email"
-                      {...field}
-                      placeholder="tu@email.com"
-                      className={`w-full ${meta.touched && meta.error ? "p-invalid" : ""}`}
-                    />
-                  )}
-                </Field>
-              </div>
-              <ErrorMessage name="email" component="small" className="p-error" />
+    <div style={{ maxWidth: 420, margin: '40px auto', padding: 16 }}>
+      <h2>Ingresar</h2>
+      <Formik initialValues={initialValues} validationSchema={schema} onSubmit={onSubmitLogin}>
+        {({ isSubmitting, status }) => (
+          <Form>
+            <div style={{ marginBottom: 12 }}>
+              <label>Email</label>
+              <Field name="email" type="email" className="p-inputtext p-component" style={{ width: '100%', padding: 8 }} />
+              <div style={{ color: 'crimson' }}><ErrorMessage name="email" /></div>
             </div>
 
-            {/* PASSWORD */}
-            <div className="field">
-              <label htmlFor="password" className="field-label">Contraseña</label>
-              <div className="p-input-icon-left w-full">
-                <i className="pi pi-lock" />
-                <Field name="password">
-                  {({ field, meta }) => (
-                    <Password
-                      id="password"
-                      {...field}
-                      toggleMask
-                      feedback={false}
-                      placeholder="••••••••"
-                      inputClassName={`w-full ${meta.touched && meta.error ? "p-invalid" : ""}`}
-                      className="w-full"
-                    />
-                  )}
-                </Field>
-              </div>
-              <ErrorMessage name="password" component="small" className="p-error" />
+            <div style={{ marginBottom: 12 }}>
+              <label>Contraseña</label>
+              <Field name="password" type="password" className="p-inputtext p-component" style={{ width: '100%', padding: 8 }} />
+              <div style={{ color: 'crimson' }}><ErrorMessage name="password" /></div>
             </div>
 
-            {/* SUBMIT */}
-            <Button
-              type="submit"
-              label="Iniciar sesión"
-              icon="pi pi-sign-in"
-              className="w-full !mt-2"
-            />
+            {status && <div style={{ color: 'crimson', marginBottom: 8 }}>{status}</div>}
+
+            <button type="submit" className="p-button p-component" disabled={isSubmitting}>
+              {isSubmitting ? 'Ingresando...' : 'Ingresar'}
+            </button>
           </Form>
-        </Formik>
-      </Card>
+        )}
+      </Formik>
+      <p style={{ marginTop: 12, color: '#666' }}>
+        Tip: admin <code>admin@hotel.com</code> / <code>admin123</code> para probar rápido.
+      </p>
     </div>
-  )
+  );
 }
-
-export default LoginForm

@@ -1,11 +1,14 @@
-import { useContext } from "react";
-import { Navigate, Outlet } from "react-router-dom";
-import { AuthContext } from "../context/AuthContext";
+import { Navigate, Outlet } from 'react-router-dom';
+import { useContext } from 'react';
+import { AuthContext } from '../context/AuthContext';
 
-const PrivateRoute = ({ children }) => {
-  const { user } = useContext(AuthContext);
-  if (!user) return <Navigate to="/inicio-sesion" replace />;
-  return children ? children : <Outlet />;
-};
+export default function PrivateRoute({ roles = [], children }) {
+  const auth = useContext(AuthContext);
+  const autenticado = Boolean(auth?.token && auth?.user);
+  const rol = auth?.user?.rol;
 
-export default PrivateRoute;
+  if (!autenticado) return <Navigate to="/inicio-sesion" replace />;
+  if (roles.length > 0 && !roles.includes(rol)) return <Navigate to="/" replace />;
+
+  return children || <Outlet />;
+}

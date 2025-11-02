@@ -1,90 +1,93 @@
-import { useEffect, useState, useContext } from "react";
-import { AuthContext } from "../../context/AuthContext";
+import { useEffect, useState } from 'react';
+import { listUsers, updateUserRole } from '../../services/users';
 
-const API = import.meta.env.VITE_API_URL || "http://localhost:3000";
+const ROLES = ['admin', 'empleado', 'cliente'];
 
 export default function RolesAdmin() {
-  const { user } = useContext(AuthContext);
-  const isAdmin = user?.rol === "admin";
-  const token = localStorage.getItem("token");
-  const [usuarios, setUsuarios] = useState([]);
-  const [edit, setEdit] = useState({}); // id -> rol nuevo
+  const [rows, setRows] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [msg, setMsg] = useState('');
+  const [editing, setEditing] = useState({}); // id -> rol seleccionado
 
-  useEffect(() => {
-    if (!token) return;
-    fetch(`${API}/usuarios`, { headers: { Authorization: `Bearer ${token}` } })
-      .then(r => r.json())
-      .then(d => setUsuarios(d.data || []))
-      .catch(() => {});
-  }, [token]);
+  const cargar = async () => {
+    setLoading(true); setMsg('');
+    try {
+      const res = await listUsers();
+      const data = res.data || res?.users || []; // por si tu backend devuelve otra key
+      setRows(data);
+      // estado local de selects:
+      const initial = {};
+      data.forEach(u => { initial[u.id] = u.rol; });
+      setEditing(initial);
+    } catch (e) {
+      setMsg(e?.response?.data?.message || 'Error al cargar usuarios');
+    } finally {
+      setLoading(false);
+    }
+  };
 
-  if (!isAdmin) return <p style={{padding:16}}>No autorizado</p>;
+  useEffect(() => { cargar(); }, []);
 
-  const onSelect = (id, rol) => setEdit(prev => ({ ...prev, [id]: rol }));
+  const onChangeRol = (id, rol) => {
+    setEditing(prev => ({ ...prev, [id]: rol }));
+  };
 
-  const guardar = async (id) => {
-    const rol = edit[id];
-    if (!rol) return;
-    const res = await fetch(`${API}/usuarios/${id}/rol`, {
-      method: "PUT",
-      headers: {
-        "Content-Type":"application/json",
-        Authorization: `Bearer ${token}`
-      },
-      body: JSON.stringify({ rol })
-    });
-    const data = await res.json();
-    if (res.ok) {
-      setUsuarios(u => u.map(x => x.id === id ? { ...x, rol } : x));
-      const { [id]:_, ...rest } = edit;
-      setEdit(rest);
-      alert("Rol actualizado");
-    } else {
-      alert(data.message || "Error al actualizar rol");
+  const onSave = async (id) => {
+    const nuevoRol = editing[id];
+    if (!ROLES.includes(nuevoRol)) {
+      setMsg('Rol inválido');
+      return;
+    }
+    try {
+      await updateUserRole(id, nuevoRol);
+      setMsg('Rol actualizado');
+      await cargar();
+    } catch (e) {
+      const m = e?.response?.data?.message;
+      setMsg(m || 'Error al actualizar rol');
     }
   };
 
   return (
-    <div style={{padding:16}}>
-      <h2>Gestión de Roles</h2>
-      <table border="1" cellPadding="6" style={{borderCollapse:"collapse", width:"100%"}}>
-        <thead>
-          <tr>
-            <th>ID</th><th>Nombre</th><th>Email</th><th>Rol actual</th><th>Cambiar a</th><th>Acción</th>
-          </tr>
-        </thead>
-        <tbody>
-          {usuarios.map(u => (
-            <tr key={u.id}>
-              <td>{u.id}</td>
-              <td>{u.nombre}</td>
-              <td>{u.email}</td>
-              <td>{u.rol}</td>
-              <td>
-                <select
-                  value={edit[u.id] ?? u.rol}
-                  onChange={(e)=>onSelect(u.id, e.target.value)}
-                >
-                  <option value="cliente">cliente</option>
-                  <option value="moderador">moderador</option>
-                  <option value="admin">admin</option>
-                </select>
-              </td>
-              <td>
-                <button
-                  onClick={()=>guardar(u.id)}
-                  disabled={(edit[u.id] ?? u.rol) === u.rol}
-                >
-                  Guardar
-                </button>
-              </td>
-            </tr>
-          ))}
-          {usuarios.length === 0 && (
-            <tr><td colSpan="6">Sin usuarios</td></tr>
-          )}
-        </tbody>
-      </table>
+    <div className="page">
+      <h2 className="h2">Gestión de roles</h2>
+
+      {msg && <div className="notice">{msg}</div>}
+      {loading ? <div>Cargando...</div> : (
+        rows.length === 0 ? <div className="cardDesc">No hay usuarios</div> : (
+          <div className="tableWrap">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>ID</th><th>Nombre</th><th>Email</th><th>Rol actual</th><th>Cambiar a</th><th>Acción</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map(u => (
+                  <tr key={u.id}>
+                    <td>{u.id}</td>
+                    <td>{u.nombre}</td>
+                    <td>{u.email}</td>
+                    <td><span className="badge">{u.rol}</span></td>
+                    <td>
+                      <select
+                        className="select"
+                        value={editing[u.id] ?? u.rol}
+                        onChange={(e)=>onChangeRol(u.id, e.target.value)}
+                      >
+                        {ROLES.map(r => <option key={r} value={r}>{r}</option>)}
+                      </select>
+                    </td>
+                    <td>
+                      <button className="btn" onClick={()=>onSave(u.id)} type="button">Guardar</button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )
+      )}
     </div>
   );
 }
